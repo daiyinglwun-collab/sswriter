@@ -1,0 +1,1479 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="溯杀写作台">
+<meta name="theme-color" content="#f8f4ea">
+<link rel="manifest" href="manifest.webmanifest">
+<title>溯杀 · 写作台</title>
+<style>
+:root{
+  --serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif CJK SC","SimSun",Georgia,serif;
+  --ui:-apple-system,"PingFang SC","Helvetica Neue","Microsoft YaHei UI",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+
+  --bg:#eae3d5; --panel:#f8f4ea; --panel-2:#f2ebdd;
+  --ink:#211e19; --ink-soft:#4d4639; --muted:#8b8170;
+  --line:#d8cfbb; --line-soft:#e6dfd0;
+  --accent:#9b3a2c; --accent-soft:rgba(155,58,44,.1);
+  --sel:rgba(155,58,44,.16);
+  --shadow:0 1px 2px rgba(70,55,25,.06),0 10px 30px rgba(70,55,25,.08);
+  --fs:17px;
+  --bar:50px;
+}
+[data-theme="night"]{
+  --bg:#13141a; --panel:#1b1c22; --panel-2:#23242b;
+  --ink:#dbd5c7; --ink-soft:#b2ab9b; --muted:#716c61;
+  --line:#2b2c33; --line-soft:#24252b;
+  --accent:#c25c4c; --accent-soft:rgba(194,92,76,.14);
+  --sel:rgba(194,92,76,.26);
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 14px 40px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);
+  font-family:var(--ui);-webkit-text-size-adjust:100%;overscroll-behavior:none;-webkit-font-smoothing:antialiased}
+button{font-family:var(--ui);cursor:pointer;touch-action:manipulation}
+::selection{background:var(--sel)}
+
+#app{display:flex;flex-direction:column;height:100%;height:100dvh}
+
+/* ============ 顶栏 ============ */
+.topbar{
+  flex:0 0 auto;min-height:var(--bar);
+  padding:calc(env(safe-area-inset-top) + 6px) 10px 6px;
+  display:flex;align-items:center;gap:8px;
+  background:var(--panel);border-bottom:1px solid var(--line);z-index:20;
+}
+.brand{display:flex;align-items:center;gap:7px;flex:0 0 auto}
+.brand-mark{width:26px;height:26px;display:grid;place-items:center;font-family:var(--serif);
+  font-size:15px;font-weight:600;color:var(--panel);background:var(--accent);border-radius:4px}
+.doc-wrap{flex:1;min-width:0;display:flex;align-items:center;gap:6px}
+.doc-name{
+  border:1px solid transparent;background:transparent;color:var(--ink);
+  font-family:var(--serif);font-size:15px;letter-spacing:.02em;
+  padding:5px 6px;border-radius:6px;max-width:100%;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;
+}
+.doc-name:active{background:var(--panel-2);border-color:var(--line)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:0 0 auto}
+.dot.dirty{background:var(--accent)}
+.dot.exported{background:#4f7a45}
+
+.btn{
+  height:34px;padding:0 11px;border-radius:7px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink-soft);font-size:13px;letter-spacing:.02em;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:0 0 auto;
+}
+.btn:active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#f8f4ea}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.on{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+
+.seg{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden;flex:0 0 auto;background:var(--panel-2)}
+.seg button{
+  height:32px;padding:0 9px;border:0;background:transparent;color:var(--muted);
+  font-size:12.5px;letter-spacing:.04em;
+}
+.seg button.on{background:var(--accent);color:#f8f4ea}
+
+/* ============ 工具条 ============ */
+.toolbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:2px;
+  padding:5px 8px;background:var(--panel);border-bottom:1px solid var(--line-soft);
+  overflow-x:auto;overflow-y:hidden;white-space:nowrap;-webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.toolbar::-webkit-scrollbar{display:none}
+.tb{
+  min-width:36px;height:32px;padding:0 8px;border:1px solid transparent;border-radius:6px;
+  background:transparent;color:var(--ink-soft);font-size:13px;flex:0 0 auto;line-height:1;
+}
+.tb:active{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.tb-b{font-weight:700;font-family:var(--serif)}
+.tb-i{font-style:italic;font-family:var(--serif)}
+.tb-s{text-decoration:line-through}
+.tb-sep{width:1px;height:20px;background:var(--line-soft);margin:0 5px;flex:0 0 auto}
+
+/* ============ 卡片工具条 ============ */
+.board-bar{
+  flex:0 0 auto;display:flex;align-items:center;gap:8px;
+  padding:6px 12px;background:var(--panel-2);border-bottom:1px solid var(--line-soft);
+  font-size:11.5px;color:var(--muted);overflow-x:auto;scrollbar-width:none;white-space:nowrap;
+}
+.board-bar::-webkit-scrollbar{display:none}
+.bb-title{font-family:var(--serif);font-size:13px;letter-spacing:.12em;color:var(--ink-soft)}
+.bb-spacer{flex:1}
+.mini{
+  height:30px;padding:0 10px;border:1px solid var(--line);border-radius:6px;
+  background:var(--panel);color:var(--ink-soft);font-size:12px;flex:0 0 auto;
+}
+.mini:active{border-color:var(--accent);color:var(--accent)}
+
+/* ============ 主区 ============ */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;background:var(--panel)}
+
+.editor,.source{width:100%;max-width:720px;margin:0 auto;padding:26px 22px 42vh;outline:none}
+.editor{font-family:var(--serif);font-size:var(--fs);line-height:2.0;color:var(--ink);caret-color:var(--accent)}
+.editor p,.editor div{margin:0 0 .9em;text-align:justify}
+.editor h1{font-size:1.5em;margin:1em 0 .6em;letter-spacing:.06em;font-weight:600}
+.editor h2{font-size:1.26em;margin:1.1em 0 .55em;letter-spacing:.04em;font-weight:600}
+.editor h3{font-size:1.1em;margin:1em 0 .5em;font-weight:600}
+.editor h1:first-child,.editor h2:first-child{margin-top:0}
+.editor p.ind{text-indent:2em}
+.editor ul,.editor ol{margin:0 0 1em;padding-left:1.8em}
+.editor li{margin-bottom:.35em}
+.editor blockquote{margin:.7em 0 1em;padding:.1em 0 .1em 1em;border-left:2px solid var(--line);color:var(--ink-soft)}
+.editor hr{border:0;height:1px;background:var(--line);margin:1.6em auto;width:42%}
+
+.source{
+  font-family:var(--mono);font-size:14px;line-height:1.9;color:var(--ink-soft);
+  border:0;background:transparent;resize:none;white-space:pre-wrap;
+  height:100%;min-height:100%;display:block;padding-bottom:42vh;
+}
+.source:focus{outline:none}
+
+/* ============ 卡片墙（线性） ============ */
+.board{width:100%}
+.canvas{
+  display:flex;flex-direction:column;gap:12px;
+  max-width:720px;margin:0 auto;padding:14px 12px 40vh;
+}
+.card{
+  position:relative;background:var(--panel);border:1px solid var(--line);border-radius:8px;
+  box-shadow:0 1px 2px rgba(50,40,20,.05);
+  transition:box-shadow .12s ease,border-color .12s ease,opacity .12s ease;
+}
+[data-theme="night"] .card{box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.card.dragging{opacity:.5;border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.card.dropping{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.card-bar{
+  height:34px;display:flex;align-items:center;gap:8px;padding:0 8px 0 12px;
+  background:var(--panel-2);border-bottom:1px solid var(--line-soft);
+  border-radius:8px 8px 0 0;
+  touch-action:none;-webkit-user-select:none;user-select:none;
+}
+.card-no{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.08em}
+.card-grip{color:var(--line);font-size:13px;letter-spacing:.08em;flex:1}
+[data-theme="night"] .card-grip{color:#3a3b44}
+.card-act{
+  width:30px;height:26px;border:0;border-radius:5px;background:transparent;
+  color:var(--muted);font-size:16px;line-height:1;
+}
+.card-act:active{background:var(--accent-soft);color:var(--accent)}
+.card-body{
+  padding:10px 15px 12px;min-height:54px;
+  font-family:var(--serif);font-size:calc(var(--fs) - 2px);line-height:1.8;
+  color:var(--ink);outline:none;caret-color:var(--accent);word-break:break-word;
+}
+.card-body p,.card-body div{margin:0 0 .5em;text-align:justify}
+.card-body p:last-child{margin-bottom:0}
+.card-body h1{font-size:1.3em;margin:.2em 0 .4em;font-weight:600}
+.card-body h2{font-size:1.14em;margin:.2em 0 .35em;font-weight:600}
+.card-body h3{font-size:1.02em;margin:.2em 0 .3em;font-weight:600}
+.card-body ul,.card-body ol{margin:0 0 .5em;padding-left:1.5em}
+.card-body blockquote{margin:.3em 0 .5em;padding-left:.8em;border-left:2px solid var(--line)}
+.card-body hr{border:0;height:1px;background:var(--line);margin:1em auto;width:40%}
+.card-body p.ind{text-indent:2em}
+
+/* ============ 底部状态 ============ */
+.statusbar{
+  flex:0 0 auto;display:flex;align-items:center;gap:14px;
+  padding:0 16px calc(env(safe-area-inset-bottom) + 6px);
+  min-height:30px;border-top:1px solid var(--line-soft);
+  font-size:11px;color:var(--muted);background:var(--panel);letter-spacing:.03em;
+}
+.sb-spacer{flex:1}
+
+/* ============ 参考抽屉 ============ */
+.scrim{position:fixed;inset:0;background:rgba(30,24,14,.34);z-index:50;opacity:0;transition:opacity .2s}
+.scrim.show{opacity:1}
+[data-theme="night"] .scrim{background:rgba(0,0,0,.55)}
+.drawer{
+  position:fixed;top:0;left:0;bottom:0;width:min(90vw,420px);
+  background:var(--panel);border-right:1px solid var(--line);z-index:60;
+  display:flex;flex-direction:column;
+  transform:translateX(-102%);transition:transform .26s cubic-bezier(.3,.8,.3,1);
+  box-shadow:6px 0 30px rgba(40,30,10,.16);
+  padding-top:env(safe-area-inset-top);
+}
+.drawer.show{transform:translateX(0)}
+.drawer-head{
+  flex:0 0 auto;height:48px;display:flex;align-items:center;gap:8px;padding:0 10px 0 16px;
+  border-bottom:1px solid var(--line-soft);
+}
+.drawer-title{font-family:var(--serif);font-size:13px;letter-spacing:.18em;color:var(--muted);flex:1}
+.ref-list{flex:0 0 auto;max-height:38%;overflow-y:auto;padding:6px 8px;border-bottom:1px solid var(--line-soft)}
+.ref-item{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  padding:9px 10px;border-radius:6px;border:1px solid transparent;background:transparent;
+  color:var(--ink-soft);font-size:13px;
+}
+.ref-item:active{background:var(--panel-2)}
+.ref-item.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.ref-ico{flex:0 0 22px;height:22px;display:grid;place-items:center;font-size:9.5px;
+  color:var(--muted);border:1px solid var(--line);border-radius:4px;background:var(--panel-2)}
+.ref-item.on .ref-ico{border-color:var(--accent);color:var(--accent);background:transparent}
+.ref-nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif);font-size:13.5px}
+.ref-sz{font-size:10.5px;color:var(--muted)}
+.ref-body{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 60px;background:var(--panel-2)}
+.ref-empty{padding-top:22%;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.9}
+.ref-empty-mark{width:52px;height:52px;margin:0 auto 10px;display:grid;place-items:center;
+  border:1px solid var(--line);border-radius:50%;font-family:var(--serif);font-size:26px;color:var(--line)}
+
+/* 参考文档排版 */
+.doc-page{font-family:var(--serif)}
+.ref-body h1,.ref-body h2,.ref-body h3{font-family:var(--serif);color:var(--ink);line-height:1.55}
+.ref-body h1{font-size:19px;margin:20px 0 10px;letter-spacing:.04em}
+.ref-body h2{font-size:16px;margin:18px 0 9px}
+.ref-body h3{font-size:14px;margin:15px 0 7px}
+.ref-body h1:first-child,.ref-body h2:first-child{margin-top:0}
+.ref-body p{font-size:13.4px;line-height:1.95;margin:0 0 11px;text-align:justify;color:var(--ink-soft)}
+.table-wrap{overflow:auto;margin:10px 0 16px;border:1px solid var(--line);border-radius:4px;background:var(--panel)}
+table.sheet{border-collapse:collapse;width:100%;font-family:var(--ui);font-size:11.5px}
+table.sheet td{border:1px solid var(--line);padding:5px 7px;color:var(--ink-soft);vertical-align:top;line-height:1.6}
+table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:var(--ink)}
+.pre{font-family:var(--serif);font-size:13.2px;line-height:1.95;white-space:pre-wrap;word-break:break-word;color:var(--ink-soft);margin:0}
+.img-wrap{display:flex;justify-content:center}
+.img-wrap img{max-width:100%;border:1px solid var(--line);border-radius:3px;display:block}
+.msg{font-size:12.5px;color:var(--muted);line-height:1.9}
+
+/* 芯片 */
+.chip-head{font-size:11.5px;color:var(--muted);letter-spacing:.04em;margin:0 0 9px;line-height:1.7}
+.chip-grid{display:flex;flex-wrap:wrap;gap:8px}
+.chip{
+  display:inline-flex;align-items:center;gap:6px;max-width:100%;
+  padding:7px 9px;border:1px solid var(--line);border-radius:7px;background:var(--panel);
+  font-family:var(--serif);font-size:13px;color:var(--ink-soft);
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;
+}
+.chip:active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.chip-txt{max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip-add{width:20px;height:20px;border:0;border-radius:4px;background:transparent;color:var(--muted);font-size:14px;line-height:1}
+.chip-add:active{background:var(--accent);color:#f7f2e8}
+.chip-ghost{
+  position:fixed;z-index:99;pointer-events:none;transform:translate(-50%,-140%);
+  padding:7px 11px;border-radius:7px;background:var(--accent);color:#f8f4ea;
+  font-family:var(--serif);font-size:13px;max-width:70vw;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(40,20,10,.3);opacity:.95;
+}
+
+/* ============ 弹层 ============ */
+.mask{
+  position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
+  background:rgba(30,24,14,.34);padding:20px;
+}
+[data-theme="night"] .mask{background:rgba(0,0,0,.55)}
+.sheet{
+  width:min(520px,100%);max-height:80vh;display:flex;flex-direction:column;
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;
+  box-shadow:0 20px 60px rgba(30,24,14,.3);
+}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;padding:12px 14px;
+  background:var(--panel-2);border-bottom:1px solid var(--line-soft)}
+.sheet-title{font-family:var(--serif);font-size:14px;letter-spacing:.18em;color:var(--ink-soft)}
+.sheet-body{flex:1;overflow-y:auto;padding:8px 10px}
+.doc-row{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 10px;
+  border:1px solid transparent;border-radius:8px;background:transparent;color:var(--ink);
+  font-family:var(--serif);font-size:14px;
+}
+.doc-row:active{background:var(--panel-2)}
+.doc-row.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.doc-row-nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-row-meta{font-family:var(--ui);font-size:10.5px;color:var(--muted);white-space:nowrap}
+.sheet-foot{display:flex;gap:8px;padding:10px 12px calc(env(safe-area-inset-bottom) + 10px);
+  border-top:1px solid var(--line-soft);background:var(--panel-2);flex-wrap:wrap}
+.sheet-foot .mini{flex:1;min-width:96px;height:34px}
+.toast{
+  position:fixed;left:50%;bottom:60px;transform:translateX(-50%) translateY(10px);
+  background:var(--ink);color:var(--panel);font-size:12.5px;padding:9px 16px;border-radius:6px;
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;z-index:120;max-width:80vw;
+  text-align:center;line-height:1.5;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">溯</span></div>
+    <div class="doc-wrap">
+      <button class="doc-name" id="docBtn">未命名文稿</button>
+      <span class="dot" id="dot"></span>
+    </div>
+    <button class="btn ghost" id="refBtn">参考</button>
+    <div class="seg" id="modeSeg">
+      <button data-mode="rich" class="on">排版</button>
+      <button data-mode="source">源文</button>
+      <button data-mode="card">卡片</button>
+    </div>
+    <button class="btn primary" id="exportBtn">导出</button>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <button class="tb" data-cmd="h1">H1</button>
+    <button class="tb" data-cmd="h2">H2</button>
+    <button class="tb" data-cmd="h3">H3</button>
+    <button class="tb" data-cmd="p">正文</button>
+    <span class="tb-sep"></span>
+    <button class="tb tb-b" data-cmd="bold">B</button>
+    <button class="tb tb-i" data-cmd="italic">I</button>
+    <button class="tb tb-s" data-cmd="strike">S</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-cmd="ul">• 列表</button>
+    <button class="tb" data-cmd="ol">1. 列表</button>
+    <button class="tb" data-cmd="quote">❝ 引用</button>
+    <button class="tb" data-cmd="hr">—</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-cmd="indent">缩进</button>
+    <button class="tb" data-cmd="clear">清除</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-cmd="undo">↶</button>
+    <button class="tb" data-cmd="redo">↷</button>
+    <span class="tb-sep"></span>
+    <button class="tb" data-cmd="fontDec">A−</button>
+    <button class="tb" data-cmd="fontInc">A＋</button>
+    <span class="tb-sep"></span>
+    <button class="tb" id="themeBtn">夜</button>
+  </div>
+
+  <div class="board-bar" id="boardBar" hidden>
+    <span class="bb-title">卡片墙</span>
+    <span id="cardCount" class="bb-title" style="letter-spacing:0;font-size:12px"></span>
+    <span class="bb-spacer"></span>
+    <button class="mini" id="addCardBtn">＋ 新卡片</button>
+    <button class="mini" id="tidyBtn">删空卡</button>
+  </div>
+
+  <div class="scroll" id="scroll">
+    <div id="editor" class="editor" contenteditable="true" spellcheck="false"></div>
+    <div id="board" class="board" hidden><div id="canvas" class="canvas"></div></div>
+    <textarea id="source" class="source" spellcheck="false" hidden></textarea>
+  </div>
+
+  <footer class="statusbar">
+    <span id="statChars">0 字符</span>
+    <span id="statPara">0 段</span>
+    <span class="sb-spacer"></span>
+    <span id="statSaved">—</span>
+  </footer>
+</div>
+
+<!-- 参考抽屉 -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer">
+  <div class="drawer-head">
+    <span class="drawer-title">参考区</span>
+    <button class="mini" id="addRefBtn">＋ 加文件</button>
+    <button class="mini" id="closeRefBtn">收起</button>
+  </div>
+  <nav class="ref-list" id="refList"></nav>
+  <div class="ref-body" id="refBody">
+    <div class="ref-empty">
+      <div class="ref-empty-mark">参</div>
+      <p>还没有参考文件</p>
+      <p style="font-size:11.5px">点右上「＋ 加文件」，从「文件」里<br>选 txt、word、excel 或图片</p>
+    </div>
+  </div>
+</aside>
+
+<!-- 文稿面板 -->
+<div class="mask" id="docMask" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-title">文稿</span>
+      <button class="mini" id="docClose">关闭</button>
+    </div>
+    <div class="sheet-body" id="docList"></div>
+    <div class="sheet-foot">
+      <button class="mini" id="docImport">从文件打开…</button>
+      <button class="mini" id="docNew">新建空稿</button>
+      <button class="mini" id="docRename">重命名</button>
+      <button class="mini" id="docDelete">删除</button>
+    </div>
+  </div>
+</div>
+
+<input id="pickDoc" type="file" accept=".txt,.md,.markdown,.text,.log,text/plain" hidden>
+<input id="pickRef" type="file" accept=".txt,.md,.markdown,.log,.csv,.docx,.xlsx,.jpeg,.jpg,.png,.gif,.webp,text/plain,image/*" multiple hidden>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+
+/* ================= 小工具 ================= */
+var $ = function(id){ return document.getElementById(id); };
+function escHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function fmtSize(n){ if(n<1024) return n+"B"; if(n<1048576) return Math.round(n/1024)+"KB"; return (n/1048576).toFixed(1)+"MB"; }
+function fmtDate(ts){ var d=new Date(ts), p=function(x){return String(x).padStart(2,"0");};
+  return d.getFullYear()+"-"+p(d.getMonth()+1)+"-"+p(d.getDate())+" "+p(d.getHours())+":"+p(d.getMinutes()); }
+function fmtTime(ts){ if(!ts) return "—"; var d=new Date(ts), p=function(x){return String(x).padStart(2,"0");};
+  return p(d.getHours())+":"+p(d.getMinutes()); }
+
+var toastTimer=null;
+function toast(msg, ms){
+  var t=$("toast"); t.textContent=msg; t.classList.add("show");
+  clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.classList.remove("show"); }, ms||1900);
+}
+
+/* ================= 存储（IndexedDB，回退 localStorage） ================= */
+var DB_NAME="sswriter-ipad", _dbp=null;
+function openDB(){
+  if(_dbp) return _dbp;
+  _dbp = new Promise(function(res, rej){
+    var r;
+    try { r = indexedDB.open(DB_NAME, 1); } catch(e){ rej(e); return; }
+    r.onupgradeneeded = function(){ var d=r.result; if(!d.objectStoreNames.contains("kv")) d.createObjectStore("kv"); };
+    r.onsuccess = function(){ res(r.result); };
+    r.onerror = function(){ rej(r.error); };
+  });
+  return _dbp;
+}
+function kvGet(k){
+  return openDB().then(function(d){
+    return new Promise(function(res, rej){
+      var tx=d.transaction("kv","readonly"), q=tx.objectStore("kv").get(k);
+      q.onsuccess=function(){ res(q.result||null); }; q.onerror=function(){ rej(q.error); };
+    });
+  }).catch(function(){ try{ var v=localStorage.getItem("ss_"+k); return v?JSON.parse(v):null; }catch(e){ return null; } });
+}
+function kvSet(k,v){
+  return openDB().then(function(d){
+    return new Promise(function(res, rej){
+      var tx=d.transaction("kv","readwrite"); tx.objectStore("kv").put(v,k);
+      tx.oncomplete=function(){ res(true); }; tx.onerror=function(){ rej(tx.error); };
+    });
+  }).catch(function(){ try{ localStorage.setItem("ss_"+k, JSON.stringify(v)); }catch(e){} return false; });
+}
+
+/* ================= 状态 ================= */
+var S = {
+  docs: [], curId: null,
+  mode: "rich",
+  cards: [], seq: 0,
+  files: [],           // 参考文件 {id,name,kind,text,dataUrl,size}
+  activeRef: null,
+  theme: "paper",
+  fs: 17,
+  lastExport: "",
+  dirty: false,
+  saveTimer: null
+};
+
+function docById(id){ for(var i=0;i<S.docs.length;i++) if(S.docs[i].id===id) return S.docs[i]; return null; }
+function curDoc(){ return docById(S.curId); }
+function makeDoc(name, text){
+  return { id:"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+           name:name||"未命名文稿", text:text||"", updated:Date.now() };
+}
+
+/* ================= 纯文本 ⇄ 排版 ================= */
+function inlineMd(s){
+  var t=escHtml(s);
+  t=t.replace(/`([^`]+)`/g,"<code>$1</code>");
+  t=t.replace(/\*\*([^*]+)\*\*/g,"<strong>$1</strong>");
+  t=t.replace(/\*([^*]+)\*/g,"<em>$1</em>");
+  t=t.replace(/~~([^~]+)~~/g,"<del>$1</del>");
+  return t;
+}
+function specialKind(line){
+  if(/^#{1,3} /.test(line)) return "h"+line.match(/^#+/)[0].length;
+  if(/^---\s*$/.test(line)) return "hr";
+  if(/^[-*+] /.test(line)) return "ul";
+  if(/^\d+[.)] /.test(line)) return "ol";
+  if(/^> /.test(line)) return "quote";
+  return null;
+}
+function paraHtml(lines){
+  var ind=false, first=lines[0]||"";
+  if(first.indexOf("\u3000\u3000")===0){ ind=true; first=first.slice(2); }
+  var all=[first].concat(lines.slice(1));
+  var html=all.map(inlineMd).join("<br>");
+  return "<p"+(ind?' class="ind"':"")+">"+(html||"<br>")+"</p>";
+}
+function blockToHtml(lines){
+  var out=[], buf=[], listType=null;
+  function flush(){ if(buf.length){ out.push(paraHtml(buf)); buf=[]; } }
+  function closeList(){ if(listType){ out.push("</"+listType+">"); listType=null; } }
+  for(var i=0;i<lines.length;i++){
+    var line=lines[i], k=specialKind(line);
+    if(k==="h1"||k==="h2"||k==="h3"){ flush(); closeList(); out.push("<"+k+">"+inlineMd(line.replace(/^#{1,3} /,""))+"</"+k+">"); continue; }
+    if(k==="hr"){ flush(); closeList(); out.push("<hr>"); continue; }
+    if(k==="quote"){ flush(); closeList(); out.push("<blockquote>"+inlineMd(line.replace(/^> /,""))+"</blockquote>"); continue; }
+    if(k==="ul"||k==="ol"){
+      flush();
+      if(listType!==k){ if(listType) out.push("</"+listType+">"); out.push("<"+k+">"); listType=k; }
+      out.push("<li>"+inlineMd(line.replace(/^([-*+]|\d+[.)]) /,""))+"</li>");
+      continue;
+    }
+    closeList(); buf.push(line);
+  }
+  flush(); closeList();
+  return out.join("");
+}
+function textToHtml(text){
+  var src=String(text||"").replace(/\r\n?/g,"\n").replace(/\s+$/,"");
+  if(!src.trim()) return "<p><br></p>";
+  var blocks=src.split(/\n[ \t\u3000]*\n/).filter(function(b){ return b.trim().length; });
+  return blocks.map(function(b){ return blockToHtml(b.split("\n")); }).join("");
+}
+function textToBlocks(text){
+  var src=String(text||"").replace(/\r\n?/g,"\n");
+  return src.split(/\n[ \t\u3000]*\n/).map(function(b){ return b.replace(/\s+$/,""); })
+    .filter(function(b){ return b.trim().length; });
+}
+function inlineToText(node){
+  var s="";
+  Array.prototype.forEach.call(node.childNodes, function(n){
+    if(n.nodeType===3){ s+=n.nodeValue; return; }
+    if(n.nodeType!==1) return;
+    var t=n.tagName.toLowerCase();
+    if(t==="br"){ s+="\n"; return; }
+    var inner=inlineToText(n);
+    if(t==="strong"||t==="b") s+= inner.trim()? ("**"+inner+"**") : inner;
+    else if(t==="em"||t==="i") s+= inner.trim()? ("*"+inner+"*") : inner;
+    else if(t==="del"||t==="s") s+= inner.trim()? ("~~"+inner+"~~") : inner;
+    else if(t==="code") s+= inner.trim()? ("`"+inner+"`") : inner;
+    else s+=inner;
+  });
+  return s.replace(/\u00a0/g," ");
+}
+function htmlToText(root){
+  var blocks=[];
+  Array.prototype.forEach.call(root.childNodes, function(node){
+    if(node.nodeType===3){ var t=node.nodeValue.trim(); if(t) blocks.push(t); return; }
+    if(node.nodeType!==1) return;
+    var tag=node.tagName.toLowerCase();
+    if(tag==="ul"||tag==="ol"){
+      var items=Array.prototype.map.call(node.querySelectorAll("li"), function(li){ return inlineToText(li).trim(); })
+        .filter(function(t){ return t.length; });
+      if(items.length) blocks.push(items.map(function(t,i){ return (tag==="ol"?(i+1)+". ":"- ")+t; }).join("\n"));
+      return;
+    }
+    if(tag==="hr"){ blocks.push("---"); return; }
+    if(tag==="blockquote"){ var q=inlineToText(node).trim(); if(q) blocks.push("> "+q); return; }
+    if(/^h[1-6]$/.test(tag)){ var h=inlineToText(node).trim(); if(h) blocks.push(new Array(Number(tag[1])+1).join("#")+" "+h); return; }
+    var t2=inlineToText(node).replace(/\n+$/,"");
+    if(node.classList && node.classList.contains("ind") && t2) t2="\u3000\u3000"+t2;
+    if(t2.trim()) blocks.push(t2);
+  });
+  return blocks.join("\n\n");
+}
+function htmlToTextString(html){
+  var d=document.createElement("div"); d.innerHTML=html||""; return htmlToText(d);
+}
+
+/* ================= 视图元素 ================= */
+var editor=$("editor"), board=$("board"), canvas=$("canvas"), source=$("source"), scroller=$("scroll");
+
+function currentText(){
+  if(S.mode==="card") return cardsToText();
+  if(S.mode==="source") return source.value;
+  return htmlToText(editor);
+}
+
+function updateStats(){
+  var text=currentText();
+  var chars=text.replace(/\s/g,"").length;
+  var paras=text.split(/\n\s*\n/).filter(function(b){ return b.trim(); }).length;
+  $("statChars").textContent=chars+" 字符";
+  $("statPara").textContent=paras+" 段";
+  $("statSaved").textContent = S.dirty ? "本机已存 " + fmtTime(Date.now()) : "已存本机";
+}
+
+/* ================= 卡片墙 ================= */
+function cardsToText(){
+  return S.cards.map(function(c){ return htmlToTextString(c.html).trim(); })
+    .filter(function(t){ return t.length; }).join("\n\n");
+}
+function renderCards(){
+  canvas.innerHTML="";
+  S.cards.forEach(function(c){
+    var el=document.createElement("div");
+    el.className="card"; el.dataset.id=c.id;
+    el.innerHTML =
+      '<div class="card-bar">'+
+        '<span class="card-no"></span>'+
+        '<span class="card-grip">⠿</span>'+
+        '<button class="card-act" data-act="add" title="在后面插一张">＋</button>'+
+        '<button class="card-act" data-act="del" title="删除这张">×</button>'+
+      '</div>'+
+      '<div class="card-body" contenteditable="true" spellcheck="false"></div>';
+    el.querySelector(".card-body").innerHTML = c.html || "<p><br></p>";
+    canvas.appendChild(el);
+  });
+  refreshOrderNo();
+}
+function refreshOrderNo(){
+  var els=canvas.querySelectorAll(".card");
+  Array.prototype.forEach.call(els, function(el,i){
+    var no=el.querySelector(".card-no"); if(no) no.textContent=String(i+1).padStart(2,"0");
+  });
+  $("cardCount").textContent = els.length + " 张";
+}
+function syncOrderFromDom(){
+  var ids=Array.prototype.map.call(canvas.querySelectorAll(".card"), function(el){ return el.dataset.id; });
+  var map={}; S.cards.forEach(function(c){ map[c.id]=c; });
+  var next=[]; ids.forEach(function(id){ if(map[id]) next.push(map[id]); });
+  S.cards=next; refreshOrderNo();
+}
+function cardEl(id){ return canvas.querySelector('.card[data-id="'+id+'"]'); }
+
+function initCardsFromText(text){
+  S.cards = textToBlocks(text).map(function(b){ return { id:"k"+(++S.seq), html:textToHtml(b) }; });
+  renderCards();
+}
+function addCard(html, index){
+  var c={ id:"k"+(++S.seq), html:html||"<p><br></p>" };
+  var at=(index===null||index===undefined)? S.cards.length : Math.max(0, Math.min(S.cards.length, index));
+  S.cards.splice(at,0,c);
+  renderCards();
+  var el=cardEl(c.id);
+  if(el){
+    el.classList.add("dropping");
+    setTimeout(function(){ el.classList.remove("dropping"); }, 700);
+    el.scrollIntoView({block:"nearest"});
+    var body=el.querySelector(".card-body");
+    if(body && !htmlToTextString(c.html).trim()){ body.focus(); }
+  }
+  if(htmlToTextString(c.html).trim()) markDirty();
+}
+function deleteCard(id){
+  var idx=-1;
+  for(var i=0;i<S.cards.length;i++) if(S.cards[i].id===id) idx=i;
+  if(idx<0) return;
+  S.cards.splice(idx,1); renderCards(); markDirty();
+}
+
+/* 卡片拖动（pointer events，支持手指） */
+var dragCard=null, dragStartY=0, dragActive=false;
+canvas.addEventListener("pointerdown", function(e){
+  if(e.target.closest("button")) return;
+  var bar=e.target.closest(".card-bar"); if(!bar) return;
+  var card=bar.closest(".card"); if(!card) return;
+  dragCard=card; dragActive=false; dragStartY=e.clientY;
+  try{ card.setPointerCapture(e.pointerId); }catch(err){}
+  e.preventDefault();
+});
+canvas.addEventListener("pointermove", function(e){
+  if(!dragCard) return;
+  if(!dragActive){
+    if(Math.abs(e.clientY-dragStartY)<7) return;
+    dragActive=true; dragCard.classList.add("dragging");
+  }
+  autoScroll(e.clientY);
+  var list=Array.prototype.filter.call(canvas.querySelectorAll(".card"), function(c){ return c!==dragCard; });
+  var target=null;
+  for(var i=0;i<list.length;i++){
+    var r=list[i].getBoundingClientRect();
+    if(e.clientY < r.top + r.height/2){ target=list[i]; break; }
+  }
+  if(target) canvas.insertBefore(dragCard, target); else canvas.appendChild(dragCard);
+  e.preventDefault();
+},{passive:false});
+function endDrag(){
+  if(!dragCard) return;
+  var was=dragActive;
+  dragCard.classList.remove("dragging");
+  dragCard=null; dragActive=false;
+  if(was){ syncOrderFromDom(); markDirty(); }
+}
+canvas.addEventListener("pointerup", endDrag);
+canvas.addEventListener("pointercancel", endDrag);
+
+function autoScroll(y){
+  var r=scroller.getBoundingClientRect(), edge=80;
+  if(y < r.top+edge) scroller.scrollTop-=14;
+  else if(y > r.bottom-edge) scroller.scrollTop+=14;
+}
+
+canvas.addEventListener("click", function(e){
+  var act=e.target.closest(".card-act"); if(!act) return;
+  var card=act.closest(".card"); if(!card) return;
+  var id=card.dataset.id;
+  if(act.dataset.act==="del"){ deleteCard(id); return; }
+  if(act.dataset.act==="add"){
+    var idx=-1; S.cards.forEach(function(c,i){ if(c.id===id) idx=i; });
+    addCard("<p><br></p>", idx+1);
+    markDirty();
+  }
+});
+
+canvas.addEventListener("input", function(e){
+  var body=e.target.closest? e.target.closest(".card-body") : null;
+  if(!body) return;
+  var card=body.closest(".card"); if(!card) return;
+  var id=card.dataset.id;
+  for(var i=0;i<S.cards.length;i++){ if(S.cards[i].id===id){ S.cards[i].html=body.innerHTML; break; } }
+  markDirty();
+});
+
+/* ================= 模式切换 ================= */
+function setMode(mode){
+  if(mode===S.mode){
+    updateChrome(); return;
+  }
+  var text=currentText();
+  S.mode=mode;
+  if(mode==="rich"){
+    editor.innerHTML=textToHtml(text); editor.hidden=false; board.hidden=true; source.hidden=true;
+  } else if(mode==="card"){
+    initCardsFromText(text); board.hidden=false; editor.hidden=true; source.hidden=true;
+  } else {
+    source.value=text; source.hidden=false; editor.hidden=true; board.hidden=true;
+  }
+  updateChrome();
+  scroller.scrollTop=0;
+}
+function updateChrome(){
+  Array.prototype.forEach.call($("modeSeg").children, function(b){
+    b.classList.toggle("on", b.dataset.mode===S.mode);
+  });
+  $("boardBar").hidden = S.mode!=="card";
+  $("toolbar").hidden = S.mode==="source";
+  updateStats();
+}
+
+/* ================= 编辑输入 ================= */
+editor.addEventListener("input", function(){ markDirty(); });
+source.addEventListener("input", function(){ markDirty(); });
+
+/* ================= 工具栏 ================= */
+function editableHostOf(node){
+  if(!node) return null;
+  var el = node.nodeType===1? node : node.parentElement;
+  return el ? el.closest('[contenteditable="true"]') : null;
+}
+var savedRange=null;
+document.addEventListener("selectionchange", function(){
+  var sel=window.getSelection();
+  if(sel && sel.rangeCount){
+    var r=sel.getRangeAt(0);
+    if(r.startContainer && editableHostOf(r.startContainer)) savedRange=r.cloneRange();
+  }
+});
+$("toolbar").addEventListener("pointerdown", function(e){
+  if(e.target.closest(".tb") && S.mode!=="source") e.preventDefault();
+});
+function applyBlock(tag){
+  var sel=window.getSelection(); if(!sel.rangeCount) return;
+  var node=sel.getRangeAt(0).startContainer;
+  var host=editableHostOf(node); if(!host) return;
+  var block=node.nodeType===1? node : node.parentElement;
+  block=block.closest("p,h1,h2,h3,blockquote,li,div");
+  if(!block || !host.contains(block)) block=host;
+  if(block===host){
+    var d=document.createElement(tag);
+    d.innerHTML=host.innerHTML;
+    host.innerHTML=""; host.appendChild(d);
+    block=d;
+  } else if(block.tagName.toLowerCase()!==tag){
+    var n=document.createElement(tag);
+    n.innerHTML=block.innerHTML;
+    block.parentNode.replaceChild(n, block);
+    block=n;
+  }
+  var r=document.createRange(); r.selectNodeContents(block); r.collapse(false);
+  sel.removeAllRanges(); sel.addRange(r);
+  markDirty();
+}
+function toggleIndent(){
+  var sel=window.getSelection(); if(!sel.rangeCount) return;
+  var node=sel.getRangeAt(0).startContainer;
+  var host=editableHostOf(node); if(!host) return;
+  var block=(node.nodeType===1? node : node.parentElement).closest("p,div,li");
+  if(!block || !host.contains(block)) block=host;
+  if(block.classList.contains("ind")) block.classList.remove("ind");
+  else block.classList.add("ind");
+  markDirty();
+}
+function runCmd(cmd){
+  /* iPad 上点工具条会让编辑区失焦，先把光标位置还原回去 */
+  if(savedRange && /^(bold|italic|strike|ul|ol|h1|h2|h3|p|quote|hr|indent|clear|undo|redo)$/.test(cmd)){
+    var host0=editableHostOf(savedRange.startContainer);
+    if(host0){
+      try{ host0.focus(); }catch(e){}
+      var s0=window.getSelection();
+      try{ s0.removeAllRanges(); s0.addRange(savedRange); }catch(e){}
+    }
+  }
+  var sel=window.getSelection();
+  var host = sel.rangeCount ? editableHostOf(sel.getRangeAt(0).startContainer) : null;
+  if(!host && S.mode==="card"){ toast("先点一下要改的卡片"); return; }
+  try{
+    if(cmd==="h1"||cmd==="h2"||cmd==="h3"||cmd==="p"){ applyBlock(cmd==="p"?"p":cmd); }
+    else if(cmd==="bold"){ document.execCommand("bold"); }
+    else if(cmd==="italic"){ document.execCommand("italic"); }
+    else if(cmd==="strike"){ document.execCommand("strikeThrough"); }
+    else if(cmd==="ul"){ document.execCommand("insertUnorderedList"); }
+    else if(cmd==="ol"){ document.execCommand("insertOrderedList"); }
+    else if(cmd==="quote"){ applyBlock("blockquote"); }
+    else if(cmd==="hr"){ document.execCommand("insertHorizontalRule"); }
+    else if(cmd==="indent"){ toggleIndent(); }
+    else if(cmd==="clear"){
+      if(host){ document.execCommand("removeFormat"); }
+    }
+    else if(cmd==="undo"){ document.execCommand("undo"); }
+    else if(cmd==="redo"){ document.execCommand("redo"); }
+    else if(cmd==="fontInc"){ S.fs=Math.min(26, S.fs+1); applyFontSize(); return; }
+    else if(cmd==="fontDec"){ S.fs=Math.max(13, S.fs-1); applyFontSize(); return; }
+    else if(cmd==="src"){ setMode(S.mode==="source"?"rich":"source"); return; }
+  }catch(e){}
+  markDirty();
+}
+$("toolbar").addEventListener("click", function(e){
+  var b=e.target.closest(".tb"); if(!b) return;
+  if(b.id==="themeBtn"){ toggleTheme(); return; }
+  var cmd=b.dataset.cmd; if(!cmd) return;
+  if(S.mode==="source" && cmd!=="fontInc" && cmd!=="fontDec"){ toast("源文视图下不能排版，切回「排版」即可"); return; }
+  runCmd(cmd);
+  if(S.mode==="card"){ var body=document.activeElement; if(body && body.closest('.card')) { /* keep */ } }
+});
+
+/* ================= 字号 / 主题 ================= */
+function applyFontSize(){ document.documentElement.style.setProperty("--fs", S.fs+"px"); }
+function applyTheme(){ document.documentElement.setAttribute("data-theme", S.theme); $("themeBtn").textContent = S.theme==="paper"?"夜":"昼"; }
+function toggleTheme(){ S.theme = S.theme==="paper"?"night":"paper"; applyTheme(); persist(); }
+
+/* ================= 脏标记 / 落盘 ================= */
+function markDirty(){
+  S.dirty=true;
+  var dot=$("dot"); dot.className="dot dirty";
+  scheduleStats();
+  clearTimeout(S.saveTimer);
+  S.saveTimer=setTimeout(function(){ persist(); }, 600);
+}
+var statTimer=null;
+function scheduleStats(){ clearTimeout(statTimer); statTimer=setTimeout(updateStats, 200); }
+
+function persist(){
+  var d=curDoc();
+  if(d){ d.text=currentText(); d.updated=Date.now(); }
+  var snap={
+    docs:S.docs.map(function(x){ return {id:x.id,name:x.name,text:x.text,updated:x.updated}; }),
+    curId:S.curId, theme:S.theme, fs:S.fs, lastExport:S.lastExport
+  };
+  kvSet("state", snap).then(function(){
+    S.dirty=false;
+    $("dot").className = (S.lastExport && S.lastExport===currentText()) ? "dot exported" : "dot";
+    updateStats();
+  });
+}
+
+/* ================= 文稿 ================= */
+function setDocName(name){ $("docBtn").textContent=name; }
+function loadDoc(doc){
+  if(!doc) return;
+  S.curId=doc.id;
+  setDocName(doc.name);
+  if(S.mode==="card"){ initCardsFromText(doc.text); }
+  else if(S.mode==="source"){ source.value=doc.text; }
+  else { editor.innerHTML=textToHtml(doc.text); }
+  S.dirty=false; $("dot").className = (S.lastExport===doc.text)?"dot exported":"dot";
+  updateChrome(); updateStats();
+  scroller.scrollTop=0;
+}
+function renderDocList(){
+  var wrap=$("docList"); wrap.innerHTML="";
+  S.docs.slice().sort(function(a,b){ return b.updated-a.updated; }).forEach(function(d){
+    var b=document.createElement("button");
+    b.className="doc-row"+(d.id===S.curId?" on":"");
+    var chars=(d.id===S.curId? currentText() : d.text).replace(/\s/g,"").length;
+    b.innerHTML='<span class="doc-row-nm">'+escHtml(d.name)+'</span>'+
+      '<span class="doc-row-meta">'+chars+' 字 · '+fmtDate(d.updated)+'</span>';
+    b.addEventListener("click", function(){
+      if(d.id!==S.curId){ persist(); loadDoc(d); }
+      closeDocSheet(); toast("已切到："+d.name);
+    });
+    wrap.appendChild(b);
+  });
+}
+function openDocSheet(){ renderDocList(); $("docMask").hidden=false; }
+function closeDocSheet(){ $("docMask").hidden=true; }
+
+$("docBtn").addEventListener("click", openDocSheet);
+$("docClose").addEventListener("click", closeDocSheet);
+$("docMask").addEventListener("click", function(e){ if(e.target===$("docMask")) closeDocSheet(); });
+
+$("docNew").addEventListener("click", function(){
+  persist();
+  var n=prompt("新文稿的名字", "新文稿");
+  if(n===null) return;
+  n=(n||"").trim()||"新文稿";
+  if(!/\.(txt|md)$/i.test(n)) n+=".txt";
+  var d=makeDoc(n, ""); S.docs.push(d); loadDoc(d); closeDocSheet(); persist(); toast("已新建："+n);
+});
+$("docRename").addEventListener("click", function(){
+  var d=curDoc(); if(!d) return;
+  var n=prompt("改成什么名字", d.name);
+  if(n===null) return;
+  n=(n||"").trim(); if(!n) return;
+  d.name=n; setDocName(n); renderDocList(); persist(); toast("已重命名");
+});
+$("docDelete").addEventListener("click", function(){
+  if(S.docs.length<=1){ toast("至少要留一篇"); return; }
+  var d=curDoc(); if(!d) return;
+  if(!confirm("删除《"+d.name+"》？此操作不可撤销。")) return;
+  S.docs=S.docs.filter(function(x){ return x.id!==d.id; });
+  loadDoc(S.docs[0]); renderDocList(); persist(); toast("已删除");
+});
+$("docImport").addEventListener("click", function(){ $("pickDoc").click(); });
+
+$("pickDoc").addEventListener("change", function(){
+  var f=this.files && this.files[0]; if(!f) return;
+  readTextFile(f).then(function(text){
+    persist();
+    var d=makeDoc(f.name, text); S.docs.push(d);
+    loadDoc(d); closeDocSheet(); persist();
+    toast("已打开："+f.name+"（"+text.replace(/\s/g,"").length+" 字）");
+  }).catch(function(e){ toast("读取失败："+e.message); });
+  this.value="";
+});
+
+function readTextFile(file){
+  return file.arrayBuffer().then(function(buf){
+    try { return new TextDecoder("utf-8",{fatal:true}).decode(buf); }
+    catch(e){ try{ return new TextDecoder("gbk").decode(buf); }catch(e2){ return new TextDecoder("utf-8").decode(buf); } }
+  });
+}
+
+/* ================= 导出 ================= */
+function exportCurrent(){
+  var text=currentText();
+  var name=(curDoc()?curDoc().name:"未命名").replace(/\.(txt|md)$/i,"")+".txt";
+  var file;
+  try{ file=new File([text], name, {type:"text/plain;charset=utf-8"}); }
+  catch(e){ file=null; }
+  if(file && navigator.canShare && navigator.canShare({files:[file]})){
+    navigator.share({files:[file], title:name}).then(function(){
+      S.lastExport=text; persist(); toast("已导出："+name);
+    }).catch(function(err){
+      if(err && err.name==="AbortError") return;
+      downloadFallback(text);
+    });
+    return;
+  }
+  downloadFallback(text);
+}
+function downloadFallback(text){
+  var name=(curDoc()?curDoc().name:"未命名").replace(/\.(txt|md)$/i,"")+".txt";
+  var blob=new Blob([text], {type:"text/plain;charset=utf-8"});
+  var a=document.createElement("a");
+  a.href=URL.createObjectURL(blob); a.download=name; a.rel="noopener";
+  document.body.appendChild(a); a.click();
+  setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+  S.lastExport=text; persist();
+  toast("已存到「文件」的下载项："+name);
+}
+$("exportBtn").addEventListener("click", exportCurrent);
+
+/* ================= 参考区 ================= */
+function openDrawer(){ $("drawer").classList.add("show"); $("scrim").hidden=false; requestAnimationFrame(function(){ $("scrim").classList.add("show"); }); }
+function closeDrawer(){ $("drawer").classList.remove("show"); $("scrim").classList.remove("show"); setTimeout(function(){ $("scrim").hidden=true; }, 200); }
+$("refBtn").addEventListener("click", function(){ if($("drawer").classList.contains("show")) closeDrawer(); else openDrawer(); });
+$("closeRefBtn").addEventListener("click", closeDrawer);
+$("scrim").addEventListener("click", closeDrawer);
+$("addRefBtn").addEventListener("click", function(){ $("pickRef").click(); });
+
+var KIND_ICON={txt:"TXT",md:"MD",docx:"DOC",xlsx:"XLS",csv:"CSV",img:"IMG"};
+
+function renderRefList(){
+  var list=$("refList"); list.innerHTML="";
+  if(!S.files.length){
+    list.innerHTML='<div class="ref-empty" style="padding:16px 8px;font-size:12px">还没有参考文件<br><span style="font-size:11px">点上方「＋ 加文件」</span></div>';
+    return;
+  }
+  S.files.forEach(function(f){
+    var b=document.createElement("button");
+    b.className="ref-item"+(f.id===S.activeRef?" on":"");
+    b.dataset.id=f.id;
+    b.innerHTML='<span class="ref-ico">'+(KIND_ICON[f.kind]||"·")+'</span>'+
+      '<span class="ref-nm">'+escHtml(f.name)+'</span>'+
+      '<span class="ref-sz">'+fmtSize(f.size||0)+'</span>';
+    b.addEventListener("click", function(){ openRef(f.id); });
+    list.appendChild(b);
+  });
+}
+
+$("pickRef").addEventListener("change", function(){
+  var files=Array.prototype.slice.call(this.files||[]);
+  this.value="";
+  if(!files.length) return;
+  var chain=Promise.resolve();
+  files.forEach(function(f){
+    chain=chain.then(function(){
+      return ingestRef(f).then(function(rec){
+        S.files.push(rec);
+        toast("已加入参考："+rec.name);
+        return openRef(rec.id);
+      }).catch(function(e){ toast(f.name+" 读取失败："+e.message); });
+    });
+  });
+  chain.then(function(){ kvSet("files", S.files); renderRefList(); });
+});
+
+function extOf(name){ var m=/\.([^.]+)$/.exec(name||""); return m?m[1].toLowerCase():""; }
+
+function ingestRef(file){
+  var ext=extOf(file.name), size=file.size;
+  var rec={ id:"f"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+            name:file.name, size:size, kind:"txt", text:"", dataUrl:"" };
+  if(["jpeg","jpg","png","gif","webp","heic"].indexOf(ext)>=0){
+    rec.kind="img";
+    return new Promise(function(res,rej){
+      var fr=new FileReader();
+      fr.onload=function(){ rec.dataUrl=fr.result; res(rec); };
+      fr.onerror=function(){ rej(new Error("图片读取失败")); };
+      fr.readAsDataURL(file);
+    });
+  }
+  if(ext==="docx"){
+    rec.kind="docx";
+    return file.arrayBuffer().then(function(buf){
+      return docxToHtml(new Uint8Array(buf));
+    }).then(function(html){ rec.text=html; return rec; });
+  }
+  if(ext==="xlsx"){
+    rec.kind="xlsx";
+    return file.arrayBuffer().then(function(buf){
+      return xlsxToHtml(new Uint8Array(buf));
+    }).then(function(html){ rec.text=html; return rec; });
+  }
+  if(ext==="doc"||ext==="pdf"||ext==="pages"||ext==="key"||ext==="numbers"){
+    return Promise.reject(new Error("老式 .doc / PDF / iWork 文件读不了，请在电脑上另存为 .docx 或导出 txt 再放进来"));
+  }
+  rec.kind = ext==="md"?"md":ext==="csv"?"csv":"txt";
+  return readTextFile(file).then(function(t){
+    rec.text=t;
+    return rec;
+  });
+}
+
+function openRef(id){
+  var f=null;
+  S.files.forEach(function(x){ if(x.id===id) f=x; });
+  if(!f) return;
+  S.activeRef=id;
+  renderRefList();
+  var body=$("refBody");
+  if(f.kind==="img"){
+    body.innerHTML='<div class="img-wrap"><img src="'+f.dataUrl+'" alt=""></div>';
+    return;
+  }
+  if(f.kind==="docx"||f.kind==="xlsx"){
+    body.innerHTML='<div class="doc-page">'+f.text+'</div>';
+    return;
+  }
+  if(lookLikeChips(f.text)){ body.innerHTML=chipsHtml(f.text); bindChips(); return; }
+  body.innerHTML='<div class="doc-page"><pre class="pre">'+escHtml(f.text)+'</pre></div>';
+}
+
+function lookLikeChips(txt){
+  var lines=String(txt||"").replace(/\r\n?/g,"\n").split("\n").map(function(s){ return s.trim(); }).filter(Boolean);
+  if(!lines.length || lines.length>80) return false;
+  var short=lines.filter(function(s){ return s.length<=48; }).length;
+  return short/lines.length>0.85;
+}
+function chipsHtml(txt){
+  var lines=String(txt||"").replace(/\r\n?/g,"\n").split("\n")
+    .map(function(s){ return s.trim(); }).filter(Boolean)
+    .filter(function(s){ return !/^[-–—_=*]{3,}$/.test(s); });
+  var chips=lines.map(function(l){
+    return '<div class="chip" data-text="'+escHtml(l)+'">'+
+      '<span class="chip-txt">'+escHtml(l)+'</span>'+
+      '<button class="chip-add">＋</button></div>';
+  }).join("");
+  return '<div class="chip-head">轻点一条就加到大纲里；按住拖到正文，可插在指定位置</div>'+
+         '<div class="chip-grid">'+chips+'</div>';
+}
+
+/* 芯片：轻点插入，拖动定位插入 */
+var chipD=null;
+function bindChips(){
+  $("refBody").querySelectorAll(".chip").forEach(function(ch){
+    ch.addEventListener("pointerdown", function(e){
+      chipD={ text:ch.dataset.text, x:e.clientX, y:e.clientY, moved:false };
+      e.preventDefault();
+    });
+  });
+}
+window.addEventListener("pointermove", function(e){
+  if(!chipD) return;
+  if(!chipD.moved && Math.hypot(e.clientX-chipD.x, e.clientY-chipD.y)<8) return;
+  chipD.moved=true;
+  if(!chipD.ghost){
+    var g=document.createElement("div");
+    g.className="chip-ghost"; g.textContent=chipD.text;
+    document.body.appendChild(g); chipD.ghost=g;
+  }
+  chipD.ghost.style.left=e.clientX+"px";
+  chipD.ghost.style.top=e.clientY+"px";
+},{passive:true});
+window.addEventListener("pointerup", function(e){
+  if(!chipD) return;
+  var d=chipD; chipD=null;
+  if(d.ghost) d.ghost.remove();
+  if(d.moved){
+    if(!insertAtPoint(d.text, e.clientX, e.clientY)) toast("没放下，拖到正文或卡片墙里才算");
+  } else {
+    insertIntoDoc(d.text);
+  }
+});
+window.addEventListener("pointercancel", function(){
+  if(chipD && chipD.ghost) chipD.ghost.remove();
+  chipD=null;
+});
+
+function insertAtPoint(text, x, y){
+  var el=document.elementFromPoint(x,y);
+  if(!el) return false;
+  if(el.closest("#board")){
+    var cards=Array.prototype.slice.call(canvas.querySelectorAll(".card"));
+    var idx=cards.length;
+    for(var i=0;i<cards.length;i++){
+      var r=cards[i].getBoundingClientRect();
+      if(y < r.top + r.height/2){ idx=i; break; }
+    }
+    addCard(textToHtml(text), idx);
+    toast("已插到第 "+(idx+1)+" 张");
+    return true;
+  }
+  if(el.closest("#editor")){
+    var rng = document.caretRangeFromPoint ? document.caretRangeFromPoint(x,y) : null;
+    if(rng){
+      var sel=window.getSelection(); sel.removeAllRanges(); sel.addRange(rng);
+      try{ document.execCommand("insertHTML", false, textToHtml(text)); }catch(e){}
+      markDirty();
+      toast("已插入");
+      return true;
+    }
+  }
+  return false;
+}
+
+function insertIntoDoc(text){
+  if(!text) return;
+  if(S.mode==="card"){ addCard(textToHtml(text), null); toast("已加入卡片墙："+text); return; }
+  if(S.mode==="source"){
+    var cur=source.value.replace(/\s+$/,"");
+    source.value = cur? cur+"\n\n"+text : text;
+    markDirty(); toast("已追加到末尾："+text); return;
+  }
+  var html=textToHtml(text);
+  if(!editor.lastElementChild) editor.innerHTML=html;
+  else editor.lastElementChild.insertAdjacentHTML("afterend", html);
+  markDirty(); toast("已追加到末尾："+text);
+}
+
+/* ================= docx / xlsx 解析（纯前端） ================= */
+function readZip(u8){
+  var dv=new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+  var eocd=-1, min=Math.max(0, u8.length-66000);
+  for(var i=u8.length-22;i>=min;i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error("不是有效的 Office 文件");
+  var count=dv.getUint16(eocd+10,true), cdOff=dv.getUint32(eocd+16,true);
+  var files={}, p=cdOff;
+  for(var k=0;k<count;k++){
+    if(dv.getUint32(p,true)!==0x02014b50) break;
+    var method=dv.getUint16(p+10,true);
+    var compSize=dv.getUint32(p+20,true);
+    var nameLen=dv.getUint16(p+28,true);
+    var extraLen=dv.getUint16(p+30,true);
+    var cmtLen=dv.getUint16(p+32,true);
+    var localOff=dv.getUint32(p+42,true);
+    var name=new TextDecoder("utf-8").decode(u8.subarray(p+46, p+46+nameLen));
+    files[name]={ method:method, compSize:compSize, localOff:localOff };
+    p += 46 + nameLen + extraLen + cmtLen;
+  }
+  return { u8:u8, dv:dv, files:files };
+}
+function zipEntryRaw(zip, name){
+  var e=zip.files[name]; if(!e) return null;
+  var lo=e.localOff;
+  if(zip.dv.getUint32(lo,true)!==0x04034b50) throw new Error("压缩包损坏");
+  var nameLen=zip.dv.getUint16(lo+26,true), extraLen=zip.dv.getUint16(lo+28,true);
+  var start=lo+30+nameLen+extraLen;
+  return { data:zip.u8.subarray(start, start+e.compSize), method:e.method };
+}
+function zipEntryText(zip, name){
+  var raw=zipEntryRaw(zip,name);
+  if(!raw) return Promise.resolve(null);
+  if(raw.method===0) return Promise.resolve(new TextDecoder("utf-8").decode(raw.data));
+  if(typeof DecompressionStream==="undefined") return Promise.reject(new Error("这个浏览器不支持解压，请升级系统"));
+  var ds=new DecompressionStream("deflate-raw");
+  var stream=new Blob([raw.data]).stream().pipeThrough(ds);
+  return new Response(stream).arrayBuffer().then(function(buf){
+    return new TextDecoder("utf-8").decode(buf);
+  });
+}
+
+function docxToHtml(u8){
+  var zip=readZip(u8);
+  return zipEntryText(zip,"word/document.xml").then(function(xml){
+    if(!xml) throw new Error("这个 docx 里没有正文");
+    var doc=new DOMParser().parseFromString(xml,"application/xml");
+    var body=doc.getElementsByTagName("w:body")[0];
+    if(!body) throw new Error("正文解析失败");
+    var out=[];
+    function paraText(p){
+      var ts=p.getElementsByTagName("w:t"), s="";
+      for(var i=0;i<ts.length;i++){
+        s+=ts[i].textContent;
+        var nx=ts[i].nextSibling;
+        // 保留必要空格
+      }
+      return s;
+    }
+    function levelOf(p){
+      var st=p.getElementsByTagName("w:pStyle")[0];
+      if(!st) return 0;
+      var v=(st.getAttribute("w:val")||"").toLowerCase();
+      var m=/heading\s*([1-6])/.exec(v) || /^h([1-6])$/.exec(v) || /标题\s*([1-6])/.exec(v);
+      if(m) return Number(m[1]);
+      if(/^title$/.test(v)) return 1;
+      return 0;
+    }
+    function walk(node){
+      for(var i=0;i<node.childNodes.length;i++){
+        var ch=node.childNodes[i];
+        if(ch.nodeType!==1) continue;
+        var tag=ch.nodeName;
+        if(tag==="w:p"){
+          var t=paraText(ch).replace(/\u00a0/g," ").replace(/\s+$/,"");
+          if(!t.trim()) continue;
+          var lv=levelOf(ch);
+          if(lv) out.push("<h"+lv+">"+escHtml(t)+"</h"+lv+">");
+          else out.push("<p>"+escHtml(t)+"</p>");
+        } else if(tag==="w:tbl"){
+          out.push(tableHtml(ch));
+        } else if(tag==="w:sdt"){
+          walk(ch);
+        }
+      }
+    }
+    function tableHtml(tbl){
+      var rows=[], trs=tbl.getElementsByTagName("w:tr");
+      for(var i=0;i<trs.length;i++){
+        var cells=[], tcs=trs[i].getElementsByTagName("w:tc");
+        for(var j=0;j<tcs.length;j++){
+          var ps=tcs[j].getElementsByTagName("w:p"), lines=[];
+          for(var k=0;k<ps.length;k++){
+            var s=paraText(ps[k]).replace(/\u00a0/g," ").trim();
+            if(s) lines.push(s);
+          }
+          cells.push(lines.join("<br>"));
+        }
+        rows.push(cells);
+      }
+      if(!rows.length) return "";
+      var html='<div class="table-wrap"><table class="sheet">';
+      rows.forEach(function(r){
+        html+="<tr>"+r.map(function(c){ return "<td>"+c+"</td>"; }).join("")+"</tr>";
+      });
+      return html+"</table></div>";
+    }
+    walk(body);
+    return out.join("");
+  });
+}
+
+function xlsxToHtml(u8){
+  var zip=readZip(u8);
+  var shared=[];
+  return zipEntryText(zip,"xl/sharedStrings.xml").then(function(ss){
+    if(ss){
+      var d=new DOMParser().parseFromString(ss,"application/xml");
+      var sis=d.getElementsByTagName("si");
+      for(var i=0;i<sis.length;i++){
+        var ts=sis[i].getElementsByTagName("t"), s="";
+        for(var j=0;j<ts.length;j++) s+=ts[j].textContent;
+        shared.push(s);
+      }
+    }
+    return zipEntryText(zip,"xl/workbook.xml");
+  }).then(function(wb){
+    var names=[];
+    if(wb){
+      var d=new DOMParser().parseFromString(wb,"application/xml");
+      var shs=d.getElementsByTagName("sheet");
+      for(var i=0;i<shs.length;i++) names.push(shs[i].getAttribute("name")||("Sheet"+(i+1)));
+    }
+    var order=Object.keys(zip.files).filter(function(n){ return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); })
+      .sort(function(a,b){ return Number(/sheet(\d+)\.xml/.exec(a)[1]) - Number(/sheet(\d+)\.xml/.exec(b)[1]); });
+    var html="", chain=Promise.resolve();
+    order.forEach(function(path, idx){
+      chain=chain.then(function(){
+        return zipEntryText(zip,path).then(function(xml){
+          var d=new DOMParser().parseFromString(xml,"application/xml");
+          var rows=d.getElementsByTagName("row"), maxCol=0, grid=[];
+          for(var i=0;i<rows.length;i++){
+            var cells=rows[i].getElementsByTagName("c"), line={};
+            for(var j=0;j<cells.length;j++){
+              var c=cells[j], ref=c.getAttribute("r")||"";
+              var col=colIndex(ref), v="";
+              var t=c.getAttribute("t");
+              if(t==="s"){ var iv=c.getElementsByTagName("v")[0]; v= shared[Number(iv?iv.textContent:"0")]||""; }
+              else if(t==="inlineStr"){ var its=c.getElementsByTagName("t"); for(var q=0;q<its.length;q++) v+=its[q].textContent; }
+              else { var vv=c.getElementsByTagName("v")[0]; v=vv?vv.textContent:""; }
+              line[col]=v;
+              if(col+1>maxCol) maxCol=col+1;
+            }
+            grid.push(line);
+          }
+          if(!grid.length) return;
+          html+='<h3 style="margin-top:14px">'+(names[idx]||("Sheet"+(idx+1)))+"</h3>";
+          html+='<div class="table-wrap"><table class="sheet">';
+          grid.forEach(function(line){
+            html+="<tr>";
+            for(var c=0;c<maxCol;c++) html+="<td>"+escHtml(line[c]||"")+"</td>";
+            html+="</tr>";
+          });
+          html+="</table></div>";
+        });
+      });
+    });
+    return chain.then(function(){ return html || '<div class="msg">这个表格是空的</div>'; });
+  });
+}
+function colIndex(ref){
+  var m=/^([A-Z]+)/.exec(ref||"");
+  if(!m) return 0;
+  var s=m[1], n=0;
+  for(var i=0;i<s.length;i++) n=n*26+(s.charCodeAt(i)-64);
+  return n-1;
+}
+
+/* ================= 主题（首屏） ================= */
+$("themeBtn").addEventListener("click", toggleTheme);
+
+/* ================= 卡片墙工具条 ================= */
+$("addCardBtn").addEventListener("click", function(){ addCard("<p><br></p>", null); markDirty(); });
+$("tidyBtn").addEventListener("click", function(){
+  var before=S.cards.length;
+  S.cards=S.cards.filter(function(c){ return htmlToTextString(c.html).trim().length; });
+  renderCards(); markDirty();
+  toast("清掉 "+(before-S.cards.length)+" 张空卡");
+});
+
+/* ================= 模式按钮 ================= */
+$("modeSeg").addEventListener("click", function(e){
+  var b=e.target.closest("button[data-mode]"); if(!b) return;
+  setMode(b.dataset.mode);
+});
+
+/* ================= 自动保存兜底 ================= */
+window.addEventListener("pagehide", function(){ try{ persist(); }catch(e){} });
+document.addEventListener("visibilitychange", function(){ if(document.hidden){ try{ persist(); }catch(e){} } });
+
+/* ================= 启动 ================= */
+function boot(){
+  applyTheme();
+  applyFontSize();
+
+  /* 先把界面点亮，再去读本机存档；存档慢或读不到都不影响马上开始写 */
+  S.docs=[makeDoc("未命名.txt","")];
+  S.curId=S.docs[0].id;
+  loadDoc(curDoc());
+  renderRefList();
+  updateChrome();
+  window.__ready=true;
+
+  withTimeout(kvGet("state"), 2500).then(function(st){
+    if(st && st.docs && st.docs.length){
+      S.docs = st.docs;
+      S.curId = st.curId || st.docs[0].id;
+      S.theme = st.theme || "paper";
+      S.fs = st.fs || 17;
+      S.lastExport = st.lastExport || "";
+      applyTheme(); applyFontSize();
+      if(!docById(S.curId)) S.curId=S.docs[0].id;
+      loadDoc(curDoc());
+    }
+    return withTimeout(kvGet("files"), 2500);
+  }).then(function(files){
+    if(files && files.length){ S.files=files; renderRefList(); }
+    updateChrome();
+    if(location.hash.indexOf("selftest")>=0) runSelfTest();
+  }).catch(function(){});
+}
+
+function withTimeout(p, ms){
+  return Promise.race([p, new Promise(function(res){ setTimeout(function(){ res(null); }, ms); })]);
+}
+
+/* ================= 自检 ================= */
+function runSelfTest(){
+  var sample = "# 第一章\n\n\u3000\u3000他推开门，风灌进来。\n\n- 甲\n- 乙\n\n> 引用一句\n\n---\n\n结尾段落。";
+  var html = textToHtml(sample);
+  var back = htmlToTextString(html);
+  editor.innerHTML = html;
+  var live = htmlToText(editor);
+  var ok = back === live;
+  var pre=document.createElement("pre");
+  pre.id="testout";
+  pre.textContent = JSON.stringify({
+    ok:ok, srcLen:sample.length, rtLen:back.length,
+    blocks:textToBlocks(sample).length,
+    same: back===sample.replace(/\s+$/,"").replace(/\u3000/g,""),
+    back: back.slice(0,120)
+  });
+  pre.style.cssText="position:fixed;left:0;bottom:0;font-size:9px;opacity:0.01;z-index:999;max-width:100%";
+  document.body.appendChild(pre);
+  document.title = "SELFTEST:"+(ok?"PASS":"FAIL");
+}
+
+boot();
+
+/* 离线缓存：只有 https 或本机地址才能注册（iPad 上通常是从 https 地址打开） */
+(function(){
+  var secure = location.protocol === "https:" ||
+               location.hostname === "localhost" ||
+               location.hostname === "127.0.0.1";
+  if("serviceWorker" in navigator && secure){
+    window.addEventListener("load", function(){
+      navigator.serviceWorker.register("sw.js").catch(function(){});
+    });
+  }
+})();
+
+/* 测试钩子 */
+window.__dev = {
+  setMode: setMode,
+  load: function(t){ var d=curDoc(); if(d){ d.text=t; loadDoc(d); } },
+  addRef: function(name, text, kind){
+    var rec={ id:"f"+(++S.seq), name:name, size:text.length, kind:kind||"txt", text:text, dataUrl:"" };
+    S.files.push(rec); renderRefList(); openRef(rec.id);
+  },
+  openDrawer: openDrawer,
+  testDocx: function(url){ return fetch(url).then(function(r){ return r.arrayBuffer(); })
+      .then(function(b){ return docxToHtml(new Uint8Array(b)); }); },
+  testXlsx: function(url){ return fetch(url).then(function(r){ return r.arrayBuffer(); })
+      .then(function(b){ return xlsxToHtml(new Uint8Array(b)); }); },
+  roundtrip: function(t){
+    var norm=String(t).replace(/\r\n?/g,"\n").replace(/\s+$/,"");
+    var d=document.createElement("div"); d.innerHTML=textToHtml(norm);
+    var back=htmlToText(d);
+    var i=0; while(i<back.length && i<norm.length && back[i]===norm[i]) i++;
+    return { same:back===norm, a:norm.length, b:back.length, at:i,
+             ctxA:norm.slice(Math.max(0,i-12), i+12), ctxB:back.slice(Math.max(0,i-12), i+12) };
+  }
+};
+window.__diag=function(){
+  return JSON.stringify({
+    mode:S.mode, cards:S.cards.length, docs:S.docs.length, files:S.files.length,
+    chars:currentText().replace(/\s/g,"").length,
+    ready:!!window.__ready
+  });
+};
+})();
+</script>
+</body>
+</html>

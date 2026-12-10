@@ -1,0 +1,12 @@
+{
+  "name": "溯杀 · 写作台",
+  "short_name": "写作台",
+  "description": "本地文稿编辑与卡片墙",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eae3d5",
+  "theme_color": "#f8f4ea",
+  "orientation": "any",
+  "lang": "zh-CN"
+}
