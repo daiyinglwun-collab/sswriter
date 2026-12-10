@@ -262,6 +262,34 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
   overflow:hidden;text-overflow:ellipsis;box-shadow:0 8px 24px rgba(40,20,10,.3);opacity:.95;
 }
 
+/* 参考条目右侧菜单键 */
+.ref-more{
+  flex:0 0 auto;width:28px;height:28px;border:0;border-radius:6px;background:transparent;
+  color:var(--muted);font-size:16px;line-height:1;
+}
+.ref-more:active{background:var(--accent-soft);color:var(--accent)}
+
+/* 收起键盘 */
+.kbd-close{
+  position:fixed;right:14px;bottom:calc(env(safe-area-inset-bottom) + 46px);z-index:45;
+  height:36px;padding:0 15px;border-radius:18px;border:1px solid var(--line);
+  background:var(--panel-2);color:var(--ink-soft);font-size:12.5px;
+  box-shadow:0 4px 16px rgba(50,40,20,.16);display:none;align-items:center;gap:6px;
+}
+[data-theme="night"] .kbd-close{box-shadow:0 4px 16px rgba(0,0,0,.45)}
+.kbd-close.show{display:inline-flex}
+.kbd-close:active{border-color:var(--accent);color:var(--accent)}
+
+/* 参考菜单里的整行按钮 */
+.menu-btn{
+  width:100%;height:42px;border:1px solid var(--line);border-radius:8px;
+  background:var(--panel-2);color:var(--ink-soft);font-size:13.5px;letter-spacing:.02em;
+  margin-bottom:8px;
+}
+.menu-btn:active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.menu-btn.danger{color:var(--accent)}
+.menu-tip{font-size:11px;color:var(--muted);line-height:1.75;padding:2px 2px 12px}
+
 /* ============ 弹层 ============ */
 .mask{
   position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
@@ -307,6 +335,7 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
       <button class="doc-name" id="docBtn">未命名文稿</button>
       <span class="dot" id="dot"></span>
     </div>
+    <button class="btn ghost" id="themeBtn">夜</button>
     <button class="btn ghost" id="refBtn">参考</button>
     <div class="seg" id="modeSeg">
       <button data-mode="rich" class="on">排版</button>
@@ -339,8 +368,6 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
     <span class="tb-sep"></span>
     <button class="tb" data-cmd="fontDec">A−</button>
     <button class="tb" data-cmd="fontInc">A＋</button>
-    <span class="tb-sep"></span>
-    <button class="tb" id="themeBtn">夜</button>
   </div>
 
   <div class="board-bar" id="boardBar" hidden>
@@ -402,6 +429,25 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
 
 <input id="pickDoc" type="file" accept=".txt,.md,.markdown,.text,.log,text/plain" hidden>
 <input id="pickRef" type="file" accept=".txt,.md,.markdown,.log,.csv,.docx,.xlsx,.jpeg,.jpg,.png,.gif,.webp,text/plain,image/*" multiple hidden>
+<input id="pickRefReplace" type="file" accept=".txt,.md,.markdown,.log,.csv,.docx,.xlsx,.jpeg,.jpg,.png,.gif,.webp,text/plain,image/*" hidden>
+
+<button class="kbd-close" id="kbdClose">⌨ 收起键盘</button>
+
+<div class="mask" id="refMask" hidden>
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="sheet-title">参考文件</span>
+      <button class="mini" id="refMenuClose">关闭</button>
+    </div>
+    <div class="sheet-body" style="padding:12px 14px 4px">
+      <div class="menu-tip" id="refMenuName" style="padding:0 2px 10px"></div>
+      <button class="menu-btn" id="refReplace">用新文件替换这一条</button>
+      <button class="menu-btn" id="refRename">重命名</button>
+      <button class="menu-btn danger" id="refDelete">移出参考区</button>
+      <div class="menu-tip">「移出」只是从写作台的列表里拿掉，iCloud 云盘里的原文件不会动。</div>
+    </div>
+  </div>
+</div>
 
 <div class="toast" id="toast"></div>
 
@@ -831,7 +877,6 @@ function runCmd(cmd){
 }
 $("toolbar").addEventListener("click", function(e){
   var b=e.target.closest(".tb"); if(!b) return;
-  if(b.id==="themeBtn"){ toggleTheme(); return; }
   var cmd=b.dataset.cmd; if(!cmd) return;
   if(S.mode==="source" && cmd!=="fontInc" && cmd!=="fontDec"){ toast("源文视图下不能排版，切回「排版」即可"); return; }
   runCmd(cmd);
@@ -945,8 +990,41 @@ function readTextFile(file){
   });
 }
 
+/* ================= 收起键盘 ================= */
+function isEditing(){
+  var a=document.activeElement;
+  return !!(a && (a.isContentEditable || a.tagName==="TEXTAREA" || a.tagName==="INPUT"));
+}
+function blurAll(){
+  try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(e){}
+  try{ var s=window.getSelection(); if(s) s.removeAllRanges(); }catch(e){}
+  savedRange=null;
+  $("kbdClose").classList.remove("show");
+}
+document.addEventListener("focusin", function(){
+  if(isEditing()) $("kbdClose").classList.add("show");
+});
+document.addEventListener("focusout", function(){
+  setTimeout(function(){ if(!isEditing()) $("kbdClose").classList.remove("show"); }, 80);
+});
+$("kbdClose").addEventListener("click", blurAll);
+
+/* 点空白处也收起键盘（点按钮时不收，否则工具条会先失焦） */
+document.addEventListener("pointerdown", function(e){
+  var t=e.target;
+  if(!t || !t.closest) return;
+  if(t.closest('[contenteditable="true"]') || t.closest("textarea") || t.closest("input")) return;
+  if(t.closest("button")) return;
+  if(isEditing()) blurAll();
+}, true);
+
 /* ================= 导出 ================= */
 function exportCurrent(){
+  /* 先把键盘收起来，否则分享面板会被顶掉、按钮点不到 */
+  blurAll();
+  setTimeout(doExport, 340);
+}
+function doExport(){
   var text=currentText();
   var name=(curDoc()?curDoc().name:"未命名").replace(/\.(txt|md)$/i,"")+".txt";
   var file;
@@ -992,16 +1070,82 @@ function renderRefList(){
     return;
   }
   S.files.forEach(function(f){
-    var b=document.createElement("button");
-    b.className="ref-item"+(f.id===S.activeRef?" on":"");
-    b.dataset.id=f.id;
-    b.innerHTML='<span class="ref-ico">'+(KIND_ICON[f.kind]||"·")+'</span>'+
+    var row=document.createElement("div");
+    row.className="ref-item"+(f.id===S.activeRef?" on":"");
+    row.dataset.id=f.id;
+    row.innerHTML='<span class="ref-ico">'+(KIND_ICON[f.kind]||"·")+'</span>'+
       '<span class="ref-nm">'+escHtml(f.name)+'</span>'+
-      '<span class="ref-sz">'+fmtSize(f.size||0)+'</span>';
-    b.addEventListener("click", function(){ openRef(f.id); });
-    list.appendChild(b);
+      '<span class="ref-sz">'+fmtSize(f.size||0)+'</span>'+
+      '<button class="ref-more" title="管理这个文件">⋯</button>';
+    row.addEventListener("click", function(e){
+      if(e.target.closest(".ref-more")){ openRefMenu(f.id); return; }
+      openRef(f.id);
+    });
+    list.appendChild(row);
   });
 }
+
+/* ---- 参考文件管理：替换 / 重命名 / 移出 ---- */
+var refMenuId=null;
+function openRefMenu(id){
+  var f=null; S.files.forEach(function(x){ if(x.id===id) f=x; });
+  if(!f) return;
+  refMenuId=id;
+  $("refMenuName").textContent="《"+f.name+"》 · "+fmtSize(f.size||0);
+  $("refMask").hidden=false;
+}
+function closeRefMenu(){ $("refMask").hidden=true; refMenuId=null; }
+$("refMenuClose").addEventListener("click", closeRefMenu);
+$("refMask").addEventListener("click", function(e){ if(e.target===$("refMask")) closeRefMenu(); });
+
+$("refDelete").addEventListener("click", function(){
+  var id=refMenuId; closeRefMenu();
+  if(!id) return;
+  var f=null; S.files.forEach(function(x){ if(x.id===id) f=x; });
+  if(!f) return;
+  if(!confirm("把《"+f.name+"》移出参考区？\n（iCloud 里的原文件不会被删除）")) return;
+  S.files=S.files.filter(function(x){ return x.id!==id; });
+  if(S.activeRef===id){
+    S.activeRef=null;
+    $("refBody").innerHTML='<div class="ref-empty"><div class="ref-empty-mark">参</div><p>已移出</p><p style="font-size:11.5px">点左列其他文件继续看</p></div>';
+  }
+  kvSet("files", S.files); renderRefList(); toast("已移出参考区");
+});
+
+$("refRename").addEventListener("click", function(){
+  var id=refMenuId; closeRefMenu();
+  if(!id) return;
+  var f=null; S.files.forEach(function(x){ if(x.id===id) f=x; });
+  if(!f) return;
+  var n=prompt("改成什么名字", f.name);
+  if(n===null) return;
+  n=(n||"").trim(); if(!n) return;
+  f.name=n;
+  kvSet("files", S.files); renderRefList(); toast("已改名");
+});
+
+$("refReplace").addEventListener("click", function(){
+  var id=refMenuId; closeRefMenu();
+  if(!id) return;
+  S.replaceTarget=id;
+  $("pickRefReplace").click();
+});
+
+$("pickRefReplace").addEventListener("change", function(){
+  var file=this.files && this.files[0]; this.value="";
+  var id=S.replaceTarget; S.replaceTarget=null;
+  if(!file || !id) return;
+  toast("正在读取 "+file.name+" …");
+  ingestRef(file).then(function(rec){
+    var idx=-1;
+    S.files.forEach(function(x,i){ if(x.id===id) idx=i; });
+    if(idx<0){ S.files.push(rec); }
+    else { rec.id=id; S.files[idx]=rec; }
+    kvSet("files", S.files);
+    renderRefList(); openRef(rec.id);
+    toast("已替换为："+rec.name);
+  }).catch(function(e){ toast("替换失败："+e.message); });
+});
 
 $("pickRef").addEventListener("change", function(){
   var files=Array.prototype.slice.call(this.files||[]);
@@ -1011,7 +1155,15 @@ $("pickRef").addEventListener("change", function(){
   files.forEach(function(f){
     chain=chain.then(function(){
       return ingestRef(f).then(function(rec){
-        S.files.push(rec);
+        var idx=-1;
+        S.files.forEach(function(x,i){ if(x.name===rec.name) idx=i; });
+        if(idx>=0){
+          var yes=confirm("参考区里已经有《"+rec.name+"》了。\n\n点「确定」用它替换旧的那条，点「取消」则保留两条。");
+          if(yes){ rec.id=S.files[idx].id; S.files[idx]=rec; }
+          else S.files.push(rec);
+        } else {
+          S.files.push(rec);
+        }
         toast("已加入参考："+rec.name);
         return openRef(rec.id);
       }).catch(function(e){ toast(f.name+" 读取失败："+e.message); });
