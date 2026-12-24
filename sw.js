@@ -1,4 +1,4 @@
-const CACHE = 'sswriter-ipad-v2';
+const CACHE = 'sswriter-ipad-v3';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
