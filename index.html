@@ -290,6 +290,53 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
 .menu-btn.danger{color:var(--accent)}
 .menu-tip{font-size:11px;color:var(--muted);line-height:1.75;padding:2px 2px 12px}
 
+/* ============ 朗读 ============ */
+.tb-read{
+  border-color:var(--line);background:var(--panel-2);color:var(--ink-soft);
+  letter-spacing:.06em;padding:0 13px 0 11px;gap:5px;flex:0 0 auto;
+}
+.tb-read:active,.tb-read.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+.read-bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:47;
+  display:flex;align-items:center;gap:7px;flex-wrap:nowrap;
+  padding:8px 11px calc(env(safe-area-inset-bottom) + 9px);
+  background:var(--panel-2);border-top:1px solid var(--line);
+  box-shadow:0 -6px 22px rgba(50,40,20,.12);overflow-x:auto;scrollbar-width:none;
+}
+.read-bar::-webkit-scrollbar{display:none}
+[data-theme="night"] .read-bar{box-shadow:0 -6px 22px rgba(0,0,0,.5)}
+.read-btn{
+  flex:0 0 auto;width:40px;height:40px;border-radius:50%;
+  border:1px solid var(--accent);background:var(--accent);color:#f8f4ea;
+  font-size:14px;line-height:1;display:grid;place-items:center;
+}
+.read-btn:active{filter:brightness(1.1)}
+.read-mini{
+  flex:0 0 auto;height:34px;padding:0 11px;border:1px solid var(--line);border-radius:7px;
+  background:var(--panel);color:var(--ink-soft);font-size:12.5px;
+}
+.read-mini:active{border-color:var(--accent);color:var(--accent)}
+.read-rate{
+  flex:0 0 auto;min-width:46px;text-align:center;font-size:12.5px;color:var(--ink);
+  font-variant-numeric:tabular-nums;letter-spacing:.02em;
+}
+.read-prog{flex:0 0 auto;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.04em}
+body.reading .kbd-close{bottom:calc(env(safe-area-inset-bottom) + 68px)}
+body.reading .statusbar{opacity:0;pointer-events:none}
+
+/* 正在朗读的那一段 / 那一张卡 */
+.editor .reading,.card-body.reading{
+  background:var(--accent-soft);
+  box-shadow:inset 3px 0 0 var(--accent);
+  border-radius:3px;
+}
+.card.reading{
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px var(--accent-soft),0 6px 20px rgba(50,40,20,.1);
+}
+.card.reading .card-bar{background:var(--accent-soft)}
+
 /* ============ 弹层 ============ */
 .mask{
   position:fixed;inset:0;z-index:70;display:flex;align-items:center;justify-content:center;
@@ -346,6 +393,8 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
   </header>
 
   <div class="toolbar" id="toolbar">
+    <button class="tb tb-read" id="readBtn" title="从这里开始朗读">◉ 朗读</button>
+    <span class="tb-sep"></span>
     <button class="tb" data-cmd="h1">H1</button>
     <button class="tb" data-cmd="h2">H2</button>
     <button class="tb" data-cmd="h3">H3</button>
@@ -369,6 +418,7 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
     <button class="tb" data-cmd="fontDec">A−</button>
     <button class="tb" data-cmd="fontInc">A＋</button>
   </div>
+
 
   <div class="board-bar" id="boardBar" hidden>
     <span class="bb-title">卡片墙</span>
@@ -451,6 +501,18 @@ table.sheet tr:first-child td{background:var(--panel-2);font-weight:600;color:va
 
 <div class="toast" id="toast"></div>
 
+<div class="read-bar" id="readBar" hidden>
+  <button class="read-btn" id="readPlay" title="播放 / 暂停">▶</button>
+  <button class="read-mini" id="readPrev" title="上一段">⏮</button>
+  <button class="read-mini" id="readNext" title="下一段">⏭</button>
+  <button class="read-mini" id="readSlower" title="慢一点">慢</button>
+  <span class="read-rate" id="readRate">1.0×</span>
+  <button class="read-mini" id="readFaster" title="快一点">快</button>
+  <span class="read-prog" id="readProg"></span>
+  <span style="flex:1"></span>
+  <button class="read-mini" id="readStop" title="停止朗读">✕</button>
+</div>
+
 <script>
 (function(){
 "use strict";
@@ -509,6 +571,7 @@ var S = {
   activeRef: null,
   theme: "paper",
   fs: 17,
+  rate: 1,
   lastExport: "",
   dirty: false,
   saveTimer: null
@@ -764,6 +827,7 @@ canvas.addEventListener("input", function(e){
 
 /* ================= 模式切换 ================= */
 function setMode(mode){
+  if(R && R.active) stopReading();
   if(mode===S.mode){
     updateChrome(); return;
   }
@@ -784,7 +848,6 @@ function updateChrome(){
     b.classList.toggle("on", b.dataset.mode===S.mode);
   });
   $("boardBar").hidden = S.mode!=="card";
-  $("toolbar").hidden = S.mode==="source";
   updateStats();
 }
 
@@ -890,6 +953,7 @@ function toggleTheme(){ S.theme = S.theme==="paper"?"night":"paper"; applyTheme(
 
 /* ================= 脏标记 / 落盘 ================= */
 function markDirty(){
+  if(R && R.active) stopReading();
   S.dirty=true;
   var dot=$("dot"); dot.className="dot dirty";
   scheduleStats();
@@ -904,7 +968,7 @@ function persist(){
   if(d){ d.text=currentText(); d.updated=Date.now(); }
   var snap={
     docs:S.docs.map(function(x){ return {id:x.id,name:x.name,text:x.text,updated:x.updated}; }),
-    curId:S.curId, theme:S.theme, fs:S.fs, lastExport:S.lastExport
+    curId:S.curId, theme:S.theme, fs:S.fs, rate:S.rate, lastExport:S.lastExport
   };
   kvSet("state", snap).then(function(){
     S.dirty=false;
@@ -916,6 +980,7 @@ function persist(){
 /* ================= 文稿 ================= */
 function setDocName(name){ $("docBtn").textContent=name; }
 function loadDoc(doc){
+  if(R && R.active) stopReading();
   if(!doc) return;
   S.curId=doc.id;
   setDocName(doc.name);
@@ -1052,6 +1117,228 @@ function downloadFallback(text){
   toast("已存到「文件」的下载项："+name);
 }
 $("exportBtn").addEventListener("click", exportCurrent);
+
+/* ================= 朗读（用系统语音，离线可用） ================= */
+var SUP_TTS = ("speechSynthesis" in window) && (typeof SpeechSynthesisUtterance !== "undefined");
+var R = { active:false, items:[], idx:0, rate:1, playing:false, gen:0, el:null };
+var zhVoice = null;
+
+function pickVoice(){
+  if(zhVoice) return zhVoice;
+  try{
+    var vs = speechSynthesis.getVoices() || [];
+    if(!vs.length) return null;
+    var zh = vs.filter(function(v){ return /^zh/i.test(v.lang) || /Chinese|Mandarin|普通话|中文/i.test(v.name); });
+    var prefer = ["Tingting","Ting-Ting","婷婷","Meijia","Mei-Jia","美佳","Sinji","Yu-shu","Li-mu","Google 普通话"];
+    for(var i=0;i<prefer.length;i++){
+      for(var j=0;j<zh.length;j++){
+        if(zh[j].name.indexOf(prefer[i])>=0){ zhVoice = zh[j]; return zhVoice; }
+      }
+    }
+    if(zh.length){ zhVoice = zh[0]; return zhVoice; }
+  }catch(e){}
+  return null;
+}
+
+/* 长段切成句子级小块，避免 iOS 念到一半自己停 */
+function splitSentences(t){
+  var out = [], cur = "";
+  for(var i=0;i<t.length;i++){
+    cur += t.charAt(i);
+    if("。！？；!?;…".indexOf(t.charAt(i)) >= 0 && cur.length >= 40){ out.push(cur); cur=""; }
+  }
+  if(cur.trim()) out.push(cur);
+  return out;
+}
+function pushSeg(el, text){
+  var t = String(text||"").replace(/\s+/g," ").trim();
+  if(!t) return;
+  var ss = splitSentences(t), buf = "";
+  for(var i=0;i<ss.length;i++){
+    if(buf && (buf.length + ss[i].length) > 190){ R.items.push({el:el, text:buf}); buf = ss[i]; }
+    else buf += ss[i];
+  }
+  if(buf.trim()) R.items.push({el:el, text:buf.trim()});
+}
+
+function buildSegments(){
+  R.items = [];
+  if(S.mode === "card"){
+    Array.prototype.forEach.call(canvas.querySelectorAll(".card"), function(card){
+      var body = card.querySelector(".card-body");
+      if(!body) return;
+      pushSeg(card, htmlToTextString(body.innerHTML));
+    });
+  } else if(S.mode === "rich"){
+    Array.prototype.forEach.call(editor.children, function(el){
+      var tag = el.tagName.toLowerCase();
+      if(tag === "ul" || tag === "ol"){
+        Array.prototype.forEach.call(el.querySelectorAll("li"), function(li){
+          pushSeg(li, htmlToTextString(li.innerHTML));
+        });
+      } else if(tag === "hr"){
+        return;
+      } else {
+        pushSeg(el, htmlToTextString(el.outerHTML));
+      }
+    });
+  } else {
+    textToBlocks(source.value).forEach(function(b){
+      pushSeg(null, b.replace(/\s+/g," "));
+    });
+  }
+  return R.items.length;
+}
+
+function startIndexForMode(){
+  if(S.mode === "card"){
+    var act = document.activeElement;
+    var card = (act && act.closest) ? act.closest(".card") : null;
+    if(card){
+      for(var i=0;i<R.items.length;i++){ if(R.items[i].el === card) return i; }
+    }
+  } else if(S.mode === "rich" && savedRange){
+    var node = savedRange.startContainer;
+    var el = node && (node.nodeType === 1 ? node : node.parentElement);
+    var seg = el && el.closest ? el.closest("p,h1,h2,h3,li,blockquote,div") : null;
+    if(seg){
+      for(var j=0;j<R.items.length;j++){
+        var it = R.items[j].el;
+        if(it && (it === seg || it.contains(seg) || seg.contains(it))) return j;
+      }
+    }
+  }
+  var box = scroller.getBoundingClientRect();
+  for(var k=0;k<R.items.length;k++){
+    var e = R.items[k].el;
+    if(!e) continue;
+    var r = e.getBoundingClientRect();
+    if(r.bottom > box.top + 70) return k;
+  }
+  return 0;
+}
+
+function clearReadMark(){
+  Array.prototype.forEach.call(document.querySelectorAll(".reading"), function(el){
+    el.classList.remove("reading");
+  });
+  R.el = null;
+}
+function markReading(el){
+  clearReadMark();
+  if(!el) return;
+  R.el = el;
+  if(el.classList.contains("card")) el.classList.add("reading");
+  else el.classList.add("reading");
+  var box = scroller.getBoundingClientRect();
+  var r = el.getBoundingClientRect();
+  if(r.top < box.top + 40 || r.bottom > box.bottom - 40){
+    try{ el.scrollIntoView({block:"center", behavior:"smooth"}); }catch(e){ el.scrollIntoView(); }
+  }
+}
+
+function updateReadBar(){
+  $("readBar").hidden = !(R.active || R.playing);
+  $("readPlay").textContent = R.playing ? "❙❙" : "▶";
+  $("readRate").textContent = String((R.rate||1).toFixed(1)) + "×";
+  $("readProg").textContent = R.items.length ? ((R.idx+1) + " / " + R.items.length) : "";
+  document.body.classList.toggle("reading", !!(R.active || R.playing));
+}
+
+function speakAt(i){
+  if(!R.active) return;
+  if(i < 0 || i >= R.items.length){ stopReading(); toast("读完了"); return; }
+  R.idx = i;
+  markReading(R.items[i].el);
+  var gen = ++R.gen;
+  var u = new SpeechSynthesisUtterance(R.items[i].text);
+  u.lang = "zh-CN";
+  u.rate = R.rate || 1;
+  u.pitch = 1;
+  var v = pickVoice(); if(v) u.voice = v;
+  u.onend = function(){
+    if(gen !== R.gen) return;
+    if(!R.active) return;
+    speakAt(i + 1);
+  };
+  u.onerror = function(ev){
+    if(gen !== R.gen) return;
+    var code = ev && ev.error;
+    if(code === "interrupted" || code === "canceled") return;
+    R.playing = false; updateReadBar();
+    toast("朗读中断（" + (code || "未知") + "）");
+  };
+  R.playing = true;
+  updateReadBar();
+  try{ speechSynthesis.speak(u); }
+  catch(err){ R.playing = false; updateReadBar(); toast("这个浏览器不支持朗读"); }
+}
+
+function startReading(fromIndex){
+  if(!SUP_TTS){ toast("这个系统没有语音合成，无法朗读"); return; }
+  clearTimeout(readTick);
+  var n = buildSegments();
+  if(!n){ toast("没有可读的文字"); return; }
+  R.active = true;
+  R.idx = (fromIndex === undefined || fromIndex === null) ? startIndexForMode() : fromIndex;
+  speakAt(R.idx);
+}
+
+var readTick = null;
+function pauseReading(){
+  R.gen++;
+  R.playing = false;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  updateReadBar();
+}
+function resumeReading(){
+  if(!R.active){ startReading(); return; }
+  readTick = setTimeout(function(){ speakAt(R.idx); }, 80);
+}
+function stopReading(){
+  R.active = false; R.playing = false; R.gen++;
+  clearTimeout(readTick);
+  try{ speechSynthesis.cancel(); }catch(e){}
+  clearReadMark();
+  updateReadBar();
+}
+function jumpReading(delta){
+  if(!R.active){ startReading(); return; }
+  var i = Math.max(0, Math.min(R.items.length - 1, R.idx + delta));
+  R.gen++;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  R.playing = false;
+  setTimeout(function(){ speakAt(i); }, 90);
+}
+function setRate(v){
+  R.rate = Math.max(0.6, Math.min(2.0, Math.round(v*10)/10));
+  S.rate = R.rate;
+  updateReadBar();
+  persist();
+  if(R.active && R.playing){
+    R.gen++;
+    try{ speechSynthesis.cancel(); }catch(e){}
+    setTimeout(function(){ speakAt(R.idx); }, 90);
+  }
+}
+
+if(SUP_TTS){
+  speechSynthesis.onvoiceschanged = function(){ zhVoice = null; };
+}
+$("readBtn").addEventListener("click", function(){
+  if(R.active && R.playing){ pauseReading(); return; }
+  if(R.active && !R.playing){ resumeReading(); return; }
+  startReading();
+});
+$("readPlay").addEventListener("click", function(){
+  if(!R.active){ startReading(); return; }
+  if(R.playing) pauseReading(); else resumeReading();
+});
+$("readPrev").addEventListener("click", function(){ jumpReading(-1); });
+$("readNext").addEventListener("click", function(){ jumpReading(1); });
+$("readSlower").addEventListener("click", function(){ setRate((R.rate||1) - 0.15); });
+$("readFaster").addEventListener("click", function(){ setRate((R.rate||1) + 0.15); });
+$("readStop").addEventListener("click", function(){ stopReading(); });
 
 /* ================= 参考区 ================= */
 function openDrawer(){ $("drawer").classList.add("show"); $("scrim").hidden=false; requestAnimationFrame(function(){ $("scrim").classList.add("show"); }); }
@@ -1522,7 +1809,7 @@ $("modeSeg").addEventListener("click", function(e){
 });
 
 /* ================= 自动保存兜底 ================= */
-window.addEventListener("pagehide", function(){ try{ persist(); }catch(e){} });
+window.addEventListener("pagehide", function(){ try{ if(typeof R!=="undefined" && R.active) stopReading(); }catch(e){} try{ persist(); }catch(e){} });
 document.addEventListener("visibilitychange", function(){ if(document.hidden){ try{ persist(); }catch(e){} } });
 
 /* ================= 启动 ================= */
@@ -1544,8 +1831,10 @@ function boot(){
       S.curId = st.curId || st.docs[0].id;
       S.theme = st.theme || "paper";
       S.fs = st.fs || 17;
+      R.rate = st.rate || 1;
+      S.rate = R.rate;
       S.lastExport = st.lastExport || "";
-      applyTheme(); applyFontSize();
+      applyTheme(); applyFontSize(); updateReadBar();
       if(!docById(S.curId)) S.curId=S.docs[0].id;
       loadDoc(curDoc());
     }
@@ -1599,6 +1888,19 @@ boot();
 /* 测试钩子 */
 window.__dev = {
   setMode: setMode,
+  read: {
+    start: function(i){ startReading(i); },
+    stop: stopReading,
+    build: function(){ return buildSegments(); },
+    rate: function(v){ setRate(v); },
+    state: function(){
+      return { active:R.active, playing:R.playing, idx:R.idx, n:R.items.length,
+               rate:R.rate, barHidden:$("readBar").hidden,
+               marked:document.querySelectorAll(".reading").length,
+               tts:SUP_TTS, head:(R.items[R.idx]||{}).text ?
+                    String(R.items[R.idx].text).slice(0,30) : "" };
+    }
+  },
   load: function(t){ var d=curDoc(); if(d){ d.text=t; loadDoc(d); } },
   addRef: function(name, text, kind){
     var rec={ id:"f"+(++S.seq), name:name, size:text.length, kind:kind||"txt", text:text, dataUrl:"" };
@@ -1629,3 +1931,4 @@ window.__diag=function(){
 </script>
 </body>
 </html>
+
